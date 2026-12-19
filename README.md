@@ -1,27 +1,15 @@
-# Face Recognition Attendance System (CE461)
+# monaimat.github.io
 
-| File | Purpose |
-|---|---|
-| `preprocess_pil.py` | Converts every image in `dataset/` to 8-bit RGB JPEG (Pillow) |
-| `preprocess_opencv.py` | Same normalisation using OpenCV |
-| `encode_faces.py` | Computes a face encoding per image and saves `encodings/faces.pkl` |
-| `main.py` | Live webcam recognition; logs each person once per day to `attendance.csv` |
+Personal project portfolio of **Mohammad Alnaimat** — live at **https://monaimat.github.io**
 
-## Setup
+| Project | Course | Folder |
+|---|---|---|
+| AI-Based Multimodal Fire Detection | Graduation Project | [`projects/fire-detection`](projects/fire-detection) |
+| Temperature-Controlled Smart Fan (ESP32) | Embedded Systems | [`projects/smart-fan`](projects/smart-fan) |
+| Face Recognition Attendance System | CE461 Image Processing | [`projects/face-attendance`](projects/face-attendance) |
+| Student Outcome Prediction with Embeddings | CE561 Deep Learning | [`projects/student-performance-dl`](projects/student-performance-dl) |
+| Student Performance: Comparing ML Models | CE377 Machine Learning | [`projects/student-performance-ml`](projects/student-performance-ml) |
 
-```
-dataset/
-  alice/  alice1.jpg  alice2.jpg
-  bob/    bob1.jpg    bob2.jpg
-```
+Each project folder has an `index.html` write-up (the web page) and a `code/` folder with the source.
 
-```bash
-pip install face_recognition opencv-python pillow numpy
-python preprocess_pil.py
-python encode_faces.py
-python main.py            # press q to quit; --tolerance 0.5 for stricter matching
-```
-
-Face photos and encodings are intentionally not committed (see `.gitignore`).
-
-Team: Mohammad Alnaimat, Ahmad AbuMailish, Anas Abdullah.
+The site is plain HTML/CSS — no build step. Styles live in `assets/css/style.css`, images in `assets/img/`.

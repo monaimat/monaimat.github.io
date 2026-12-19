@@ -3,105 +3,127 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Face Recognition Attendance System — Mohammad Alnaimat</title>
-  <meta name="description" content="A real-time attendance system that recognises students from a webcam feed using OpenCV and face_recognition.">
-  <link rel="stylesheet" href="../../assets/css/style.css">
+  <title>Mohammad Alnaimat — Projects</title>
+  <meta name="description" content="Machine learning, deep learning and computer vision projects by Mohammad Alnaimat, Computer Engineering student.">
+  <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
 
 <nav class="nav">
   <div class="wrap">
-    <a class="brand" href="../../">mohammad<span>.</span>alnaimat</a>
+    <a class="brand" href="./">mohammad<span>.</span>alnaimat</a>
     <ul>
-      <li><a href="../../#projects">Projects</a></li>
-      <li><a href="../../#about">About</a></li>
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#about">About</a></li>
       <li><a href="https://github.com/monaimat">GitHub</a></li>
     </ul>
   </div>
 </nav>
 
-<main class="wrap">
-  <p class="crumb"><a href="../../#projects">← All projects</a></p>
-
-  <header class="project-head">
-    <p class="eyebrow">CE461 · Image Processing</p>
-    <h1>Face Recognition Attendance System</h1>
-    <p class="lead">Roll calls and sign-in sheets are slow and easy to fake. This system enrols each student with a few photos, then watches a live webcam feed, recognises faces in real time and records attendance automatically.</p>
-    <div class="meta">
-      <div><span>Team</span>Mohammad Alnaimat, Ahmad AbuMailish, Anas Abdullah</div>
-      <div><span>Stack</span>Python · OpenCV · face_recognition (dlib) · NumPy · Pillow</div>
-      <div><span>Code</span><a href="https://github.com/monaimat/monaimat.github.io/tree/main/projects/face-attendance/code">View on GitHub →</a></div>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Computer Engineering · ML · Computer Vision · Embedded</p>
+    <h1>Hi, I'm Mohammad Alnaimat.</h1>
+    <p class="lead">I build data-driven and embedded systems — from machine learning and neural networks to real-time face recognition and ESP32 IoT devices. Here are the projects I've worked on.</p>
+    <ul class="chips">
+      <li>Python</li><li>scikit-learn</li><li>XGBoost</li><li>PyTorch</li><li>TensorFlow / Keras</li><li>OpenCV</li><li>ESP32 / Arduino</li><li>pandas</li><li>Matplotlib / Seaborn</li>
+    </ul>
+    <div class="actions">
+      <a class="btn primary" href="#projects">See projects ↓</a>
+      <a class="btn" href="https://github.com/monaimat">GitHub profile →</a>
     </div>
-  </header>
-
-  <article class="prose">
-
-    <h2>Why face recognition?</h2>
-    <p>We compared the common options before building anything:</p>
-    <table class="results">
-      <thead><tr><th>Approach</th><th>Problem</th></tr></thead>
-      <tbody>
-        <tr><td>Paper sign-in / roll call</td><td>Slow, error-prone, easy to sign for a friend</td></tr>
-        <tr><td>RFID cards</td><td>Fast, but cards can be shared</td></tr>
-        <tr><td>Fingerprint</td><td>Accurate, but requires contact and a queue at one reader</td></tr>
-        <tr class="best"><td>Face recognition</td><td>Contactless, hard to fake, needs only a standard webcam</td></tr>
-      </tbody>
-    </table>
-
-    <h2>How it works</h2>
-    <ul class="pipeline">
-      <li>Image acquisition</li><li class="arrow">→</li>
-      <li>Preprocessing</li><li class="arrow">→</li>
-      <li>Face detection</li><li class="arrow">→</li>
-      <li>Feature extraction (128-d encoding)</li><li class="arrow">→</li>
-      <li>Matching</li><li class="arrow">→</li>
-      <li>Attendance log</li>
-    </ul>
-
-    <h3>1 · Enrolment</h3>
-    <ul>
-      <li>Each person has a folder of photos: <code>dataset/&lt;name&gt;/*.jpg</code>.</li>
-      <li><code>preprocess_pil.py</code> / <code>preprocess_opencv.py</code> normalise every image to a clean 8-bit RGB JPEG — the face_recognition library only accepts 8-bit RGB input.</li>
-      <li><code>encode_faces.py</code> detects the face in each photo, computes a 128-dimensional face encoding, and saves all encodings with their names to <code>encodings/faces.pkl</code>.</li>
-    </ul>
-
-    <h3>2 · Recognition</h3>
-    <ul>
-      <li>Frames are captured from the webcam with OpenCV.</li>
-      <li><code>main.py</code> shrinks each frame to a quarter size, then detects and encodes faces the same way as during enrolment.</li>
-      <li>Each encoding is compared with the enrolled database; the closest match within a distance tolerance (0.6 by default) gives the identity, otherwise the face is labelled <i>Unknown</i>.</li>
-      <li>Recognised students are logged to <code>attendance.csv</code> with date and time, once per day, and boxed on screen (green = recognised, red = unknown).</li>
-    </ul>
-
-    <h3>Keeping it real-time</h3>
-    <p>Face encoding is the expensive step, so frames are <b>downscaled</b> before detection and only <b>every few frames</b> are processed. That kept the system running live on an ordinary laptop with little effect on accuracy.</p>
-
-    <h2>Results</h2>
-    <p>Enrolled users were recognised reliably in real time under normal, stable lighting, and the time spent taking attendance dropped significantly compared with a manual roll call. Accuracy drops when lighting is poor or faces are partly turned away from the camera.</p>
-
-    <h2>Next steps</h2>
-    <ul>
-      <li>Store attendance in a proper database instead of a CSV file.</li>
-      <li>Improve robustness to lighting changes (histogram equalisation, more varied enrolment photos).</li>
-      <li>Add liveness detection so a printed photo can't be used to sign in.</li>
-      <li>Scale up to a full lecture hall.</li>
-    </ul>
-
-    <h2>Run it yourself</h2>
-<pre class="code">cd projects/face-attendance/code
-pip install face_recognition opencv-python pillow numpy
-# put 2+ photos per person in dataset/&lt;name&gt;/
-python preprocess_pil.py   # normalise images
-python encode_faces.py     # build encodings/faces.pkl
-python main.py             # start the live attendance camera (q to quit)</pre>
-    <p>The face photos and encodings used in class are not published, to protect the privacy of the people in them.</p>
-  </article>
-
-  <div class="next">
-    <a href="../smart-fan/">← Smart Fan (ESP32)</a>
-    <a href="../student-performance-dl/">Student Outcome Prediction (DL) →</a>
   </div>
-</main>
+</header>
+
+<section id="projects">
+  <div class="wrap">
+    <h2 class="section-title">Projects</h2>
+    <p class="section-sub">Course and team projects, each with a write-up and the full source code.</p>
+
+    <div class="grid">
+
+      <a class="card" href="projects/fire-detection/">
+        <div class="thumb"><img src="assets/img/fire-detection-diagram.svg" alt="Fire detection system diagram" style="object-fit:contain;object-position:center;padding:8px"></div>
+        <div class="body">
+          <span class="course">Graduation Project · Edge AI</span>
+          <h3>AI-Based Multimodal Fire Detection</h3>
+          <p>Fuses a MobileNetV3 vision model with a causal attention model over sensor data, running fully on an NVIDIA Jetson Orin.</p>
+          <div class="tags"><span class="tag">PyTorch</span><span class="tag">Transformers</span><span class="tag">Jetson</span><span class="tag">Sensor fusion</span></div>
+        </div>
+      </a>
+
+      <a class="card" href="projects/smart-fan/">
+        <div class="thumb"><img src="assets/img/smart-fan-diagram.svg" alt="Smart fan wiring diagram" style="object-fit:contain;object-position:center;padding:8px"></div>
+        <div class="body">
+          <span class="course">Embedded Systems · IoT</span>
+          <h3>Temperature-Controlled Smart Fan</h3>
+          <p>An ESP32 sets a fan's speed from a DHT22 temperature reading and serves a live web dashboard over Wi-Fi.</p>
+          <div class="tags"><span class="tag">ESP32</span><span class="tag">Arduino C++</span><span class="tag">PWM</span><span class="tag">Web server</span></div>
+        </div>
+      </a>
+
+      <a class="card" href="projects/face-attendance/">
+        <div class="thumb art">
+          <svg width="150" height="110" viewBox="0 0 150 110" aria-hidden="true">
+            <rect x="35" y="10" width="80" height="90" rx="8" fill="none" stroke="currentColor" stroke-width="3" style="color:var(--accent)"/>
+            <path d="M35 28 V10 H53 M97 10 H115 V28 M115 82 V100 H97 M53 100 H35 V82" fill="none" stroke="#e7a21b" stroke-width="4"/>
+            <circle cx="75" cy="45" r="15" fill="none" stroke="currentColor" stroke-width="3" style="color:var(--accent)"/>
+            <path d="M50 88 C55 68, 95 68, 100 88" fill="none" stroke="currentColor" stroke-width="3" style="color:var(--accent)"/>
+          </svg>
+        </div>
+        <div class="body">
+          <span class="course">CE461 · Image Processing</span>
+          <h3>Face Recognition Attendance System</h3>
+          <p>Marks class attendance automatically by detecting and recognising faces from a live webcam feed.</p>
+          <div class="tags"><span class="tag">OpenCV</span><span class="tag">face_recognition</span><span class="tag">Real-time</span></div>
+        </div>
+      </a>
+
+      <a class="card" href="projects/student-performance-dl/">
+        <div class="thumb"><img src="assets/img/correlation-heatmap.png" alt="Feature correlation heatmap"></div>
+        <div class="body">
+          <span class="course">CE561 · Deep Learning</span>
+          <h3>Student Outcome Prediction with Embeddings</h3>
+          <p>A Keras neural network with per-feature embedding layers that predicts pass/fail from demographics only.</p>
+          <div class="tags"><span class="tag">TensorFlow</span><span class="tag">Embeddings</span><span class="tag">Class weighting</span></div>
+        </div>
+      </a>
+
+      <a class="card" href="projects/student-performance-ml/">
+        <div class="thumb"><img src="assets/img/score-distributions.png" alt="Score distributions by subject"></div>
+        <div class="body">
+          <span class="course">CE377 · Machine Learning</span>
+          <h3>Student Performance: Comparing ML Models</h3>
+          <p>EDA plus a head-to-head of Logistic Regression, Random Forest, Gradient Boosting and XGBoost.</p>
+          <div class="tags"><span class="tag">scikit-learn</span><span class="tag">XGBoost</span><span class="tag">EDA</span></div>
+        </div>
+      </a>
+
+
+    </div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap about">
+    <div>
+      <h2 class="section-title">About</h2>
+      <p>I'm a Computer Engineering student at the German Jordanian University. I enjoy taking a question from raw data to a working model — cleaning and exploring the data, choosing the right approach, and being honest about what the results do and don't show.</p>
+      <p>Most of my work so far has been in machine learning, computer vision and embedded systems. Several of these projects were built in teams; those pages credit my teammates.</p>
+    </div>
+    <div class="panel">
+      <h4>Toolbox</h4>
+      <ul>
+        <li>Python, pandas, NumPy</li>
+        <li>scikit-learn, XGBoost</li>
+        <li>PyTorch, TensorFlow / Keras</li>
+        <li>OpenCV, face_recognition (dlib)</li>
+        <li>Matplotlib, Seaborn</li>
+        <li>ESP32, Arduino C++, sensors &amp; PWM</li>
+      </ul>
+    </div>
+  </div>
+</section>
 
 <footer>
   <div class="wrap">
@@ -109,5 +131,6 @@ python main.py             # start the live attendance camera (q to quit)</pre>
     <a href="https://github.com/monaimat">github.com/monaimat</a>
   </div>
 </footer>
+
 </body>
 </html>
