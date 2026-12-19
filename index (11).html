@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Performance: Comparing ML Models — Mohammad Alnaimat</title>
+  <meta name="description" content="Predicting student pass/fail from demographic features with Logistic Regression, Random Forest, Gradient Boosting and XGBoost.">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../">mohammad<span>.</span>alnaimat</a>
+    <ul>
+      <li><a href="../../#projects">Projects</a></li>
+      <li><a href="../../#about">About</a></li>
+      <li><a href="https://github.com/monaimat">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="wrap">
+  <p class="crumb"><a href="../../#projects">← All projects</a></p>
+
+  <header class="project-head">
+    <p class="eyebrow">CE377 · Machine Learning</p>
+    <h1>Student Performance: Comparing ML Models</h1>
+    <p class="lead">Can a student's background alone — lunch type, test preparation, parental education and gender — predict whether they pass all three exams? I explored the data, then compared four classifiers from different model families.</p>
+    <div class="meta">
+      <div><span>Team</span>Mohammad Alnaimat, Ahmad AbuMailish</div>
+      <div><span>Stack</span>pandas · scikit-learn · XGBoost · Seaborn</div>
+      <div><span>Code</span><a href="https://github.com/monaimat/monaimat.github.io/tree/main/projects/student-performance-ml/code">View on GitHub →</a></div>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b>70.0%</b><span>Test accuracy (Logistic Regression)</span></div>
+    <div class="stat"><b>+9.7 pts</b><span>Over the 60.3% majority-class baseline</span></div>
+    <div class="stat"><b>0.784</b><span>F1-score</span></div>
+    <div class="stat"><b>0.710</b><span>ROC-AUC</span></div>
+  </div>
+
+  <article class="prose">
+
+    <h2>The data</h2>
+    <p>The <em>Students Performance in Exams</em> dataset has 1,000 high-school students, each with a math, reading and writing score plus five demographic attributes. There are no missing values.</p>
+    <p>During cleaning (<code>clean_data.py</code>) I added three columns:</p>
+    <ul>
+      <li><code>total_score</code> — the sum of the three subject scores.</li>
+      <li><code>overall_pass</code> — <b>Pass</b> only if every subject score is ≥ 60, otherwise <b>Fail</b>. This is the target: 60.3% pass, 39.7% fail.</li>
+      <li><code>performance_level</code> — Excellent / Good / Average / Pass / Fail bands based on total score.</li>
+    </ul>
+    <p>The exam scores themselves are <b>not</b> used as model inputs — the point is to test what demographics alone can tell us.</p>
+
+    <h2>Exploring the data</h2>
+    <figure class="figure">
+      <img src="../../assets/img/score-distributions.png" alt="Histograms of math, reading and writing scores">
+      <figcaption>Score distributions. Reading has the highest average (69.2) and math the lowest (66.1) with the widest spread. All three are roughly symmetric.</figcaption>
+    </figure>
+
+    <figure class="figure">
+      <img src="../../assets/img/gender-testprep.png" alt="Average score by gender and test preparation">
+      <figcaption>Completing the test-prep course adds about 5–10 points in every subject. Female students score higher in reading and writing; male students score higher in math.</figcaption>
+    </figure>
+
+    <figure class="figure">
+      <img src="../../assets/img/parental-education.png" alt="Average score by parental education level">
+      <figcaption>Scores rise steadily with parental education — children of parents with a master's degree score highest in all three subjects.</figcaption>
+    </figure>
+
+    <h3>Correlation with total score</h3>
+    <table class="results">
+      <thead><tr><th>Feature</th><th>Correlation</th><th>Reading</th></tr></thead>
+      <tbody>
+        <tr><td>Lunch type</td><td class="num">−0.290</td><td>Free/reduced lunch → lower scores. Strongest signal.</td></tr>
+        <tr><td>Test preparation</td><td class="num">0.257</td><td>Completed prep → higher scores. The most actionable factor.</td></tr>
+        <tr><td>Parental education</td><td class="num">−0.167</td><td>Sign comes from alphabetical encoding; the real trend is positive.</td></tr>
+        <tr><td>Race / ethnicity</td><td class="num">0.146</td><td>Moderate group differences; excluded from the model for ethical reasons.</td></tr>
+        <tr><td>Gender</td><td class="num">−0.131</td><td>Small overall gap.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Models</h2>
+    <p>Four features (lunch, test prep, ordinal parental education, gender) were fed to four classifiers on a stratified 80/20 split (<code>compare_models.py</code>):</p>
+    <ul>
+      <li><b>Logistic Regression</b> — linear baseline</li>
+      <li><b>Random Forest</b> — bagging ensemble</li>
+      <li><b>Gradient Boosting</b> — sequential boosting</li>
+      <li><b>XGBoost</b> — optimised gradient boosting</li>
+    </ul>
+
+    <h3>Result</h3>
+    <p><b>Logistic Regression came out on top</b>, with 70.0% accuracy, an F1 of 0.784 and ROC-AUC of 0.710 — while training 6–11× faster than the ensembles. With only four mostly binary inputs, the relationship is close enough to linear that the extra flexibility of tree ensembles doesn't help.</p>
+
+    <h3>What drives the prediction</h3>
+    <table class="results">
+      <thead><tr><th>Feature</th><th>Share of importance (|coef|, normalised)</th></tr></thead>
+      <tbody>
+        <tr><td>Lunch type</td><td class="num">50.3%</td></tr>
+        <tr><td>Test preparation</td><td class="num">37.1%</td></tr>
+        <tr><td>Parental education</td><td class="num">9.9%</td></tr>
+        <tr><td>Gender</td><td class="num">2.8%</td></tr>
+      </tbody>
+    </table>
+    <p>The model's ranking matches the correlation analysis: socioeconomic status (lunch type) dominates, and test preparation is the strongest factor a school can actually change.</p>
+
+    <h2>Takeaways</h2>
+    <ul>
+      <li>Demographics alone give a real but modest signal: about 10 points above guessing the majority class.</li>
+      <li>A simple, interpretable model beat more complex ones on this problem.</li>
+      <li>Test preparation stands out as a low-cost intervention worth prioritising.</li>
+    </ul>
+
+    <h2>Run it yourself</h2>
+<pre class="code">cd projects/student-performance-ml/code
+pip install pandas numpy scikit-learn xgboost matplotlib seaborn
+python correlation_analysis.py   # correlations with total score
+python compare_models.py         # train &amp; compare the 4 models</pre>
+    <p><code>clean_data.py</code> and <code>eda_visuals.py</code> expect the original Kaggle file <code>StudentsPerformance.csv</code>; the cleaned <code>StudentsPerformance_Essential.csv</code> is already included.</p>
+  </article>
+
+  <div class="next">
+    <a href="../student-performance-dl/">← Deep learning version of this problem</a>
+    <a href="../fire-detection/">Fire Detection (GP) →</a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Mohammad Alnaimat</span>
+    <a href="https://github.com/monaimat">github.com/monaimat</a>
+  </div>
+</footer>
+</body>
+</html>

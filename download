@@ -1,0 +1,10 @@
+# private face data — never publish
+projects/face-attendance/code/dataset/
+projects/face-attendance/code/encodings/
+projects/face-attendance/code/encoding/
+projects/face-attendance/code/attendance.csv
+*.pkl
+
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store

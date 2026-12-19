@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Outcome Prediction with Embeddings — Mohammad Alnaimat</title>
+  <meta name="description" content="A Keras neural network with categorical embedding layers predicting student pass/fail from demographic data.">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../">mohammad<span>.</span>alnaimat</a>
+    <ul>
+      <li><a href="../../#projects">Projects</a></li>
+      <li><a href="../../#about">About</a></li>
+      <li><a href="https://github.com/monaimat">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="wrap">
+  <p class="crumb"><a href="../../#projects">← All projects</a></p>
+
+  <header class="project-head">
+    <p class="eyebrow">CE561 · Deep Learning</p>
+    <h1>Student Outcome Prediction with Embeddings</h1>
+    <p class="lead">A deep tabular model that learns a dense embedding for every categorical demographic feature, then predicts whether a student passes all three exams — with class weighting, AUC-based early stopping and a tuned decision threshold.</p>
+    <div class="meta">
+      <div><span>Team</span>Mohammad Alnaimat, Ahmad AbuMailish</div>
+      <div><span>Stack</span>TensorFlow / Keras · scikit-learn · pandas</div>
+      <div><span>Code</span><a href="https://github.com/monaimat/monaimat.github.io/tree/main/projects/student-performance-dl/code">View on GitHub →</a></div>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b>67.2%</b><span>Test accuracy</span></div>
+    <div class="stat"><b>0.767</b><span>F1-score</span></div>
+    <div class="stat"><b>0.872</b><span>Recall (Pass)</span></div>
+    <div class="stat"><b>0.704</b><span>ROC-AUC</span></div>
+  </div>
+
+  <article class="prose">
+
+    <h2>Goal</h2>
+    <p>The same question as my <a href="../student-performance-ml/">machine learning project</a> — can background characteristics alone predict academic success? — approached with a neural network. Instead of one-hot or ordinal encoding, each categorical feature gets its own learned embedding so the network can discover relationships between categories by itself.</p>
+
+    <h2>Data &amp; preprocessing</h2>
+    <p>1,000 students from the <em>Students Performance in Exams</em> dataset. The target <code>overall_pass</code> is <b>Pass</b> only when math, reading and writing are all ≥ 60. Exam scores are excluded from the inputs.</p>
+    <ul>
+      <li>Five demographic inputs: gender, race/ethnicity, parental education, lunch type, test preparation.</li>
+      <li>Each feature is label-encoded to integer indices (<code>preprocess.py</code>).</li>
+      <li>Embedding size per feature = <code>min(50, max(2, (categories + 1) // 2))</code>.</li>
+      <li>Stratified 80/20 train/test split; everything is pickled for the training script.</li>
+    </ul>
+
+    <figure class="figure">
+      <img src="../../assets/img/correlation-heatmap.png" alt="Correlation heatmap of all features">
+      <figcaption>Exam scores correlate strongly with the pass/fail target (0.73–0.78), but individual demographic features only weakly (|r| ≤ 0.25) — a sign that any useful signal lies in combinations of features.</figcaption>
+    </figure>
+
+    <figure class="figure narrow">
+      <img src="../../assets/img/class-balance.png" alt="Pie chart: 60.3% pass, 39.7% fail">
+      <figcaption>The classes are imbalanced (60.3% pass vs 39.7% fail), so training uses balanced class weights.</figcaption>
+    </figure>
+
+    <h2>Architecture</h2>
+    <ul class="pipeline">
+      <li>5 × Input (1)</li><li class="arrow">→</li>
+      <li>5 × Embedding</li><li class="arrow">→</li>
+      <li>Flatten + Concatenate</li><li class="arrow">→</li>
+      <li>Dense 64 · ReLU · Dropout 0.4 · BatchNorm</li><li class="arrow">→</li>
+      <li>Dense 32 · ReLU · Dropout 0.3</li><li class="arrow">→</li>
+      <li>Dense 16 · ReLU</li><li class="arrow">→</li>
+      <li>Dense 1 · Sigmoid</li>
+    </ul>
+
+    <h3>Training setup (<code>train.py</code>)</h3>
+    <ul>
+      <li><b>Loss / optimiser:</b> binary cross-entropy, Adam (lr = 0.001), batch size 32, up to 50 epochs.</li>
+      <li><b>Imbalance:</b> <code>compute_class_weight('balanced')</code> so the Fail class counts more in the loss.</li>
+      <li><b>Callbacks:</b> early stopping on validation AUC (patience 15, restores best weights), model checkpoint on best AUC, and learning-rate halving on plateau.</li>
+      <li><b>Threshold tuning:</b> thresholds from 0.30 to 0.75 are scanned and the one with the best F1 is kept — <b>0.45</b> instead of the default 0.5.</li>
+      <li><b>Reproducibility:</b> fixed seeds for Python, NumPy and TensorFlow plus deterministic ops.</li>
+    </ul>
+
+    <h2>Results</h2>
+    <table class="results">
+      <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Accuracy</td><td class="num">0.672</td></tr>
+        <tr><td>Precision (Pass)</td><td class="num">0.684</td></tr>
+        <tr><td>Recall (Pass)</td><td class="num">0.872</td></tr>
+        <tr><td>F1-score</td><td class="num">0.767</td></tr>
+        <tr><td>ROC-AUC</td><td class="num">0.704</td></tr>
+        <tr><td>Decision threshold</td><td class="num">0.45</td></tr>
+      </tbody>
+    </table>
+    <p>The model predicts Pass for 72.1% of test students (average predicted probability 0.57).</p>
+
+    <h2>What I learned</h2>
+    <ul>
+      <li><b>Demographics carry a moderate signal.</b> About 67% accuracy and 0.70 AUC from five categorical inputs alone.</li>
+      <li><b>Threshold tuning matters on imbalanced data.</b> Moving from 0.5 to 0.45 gave a better precision/recall balance.</li>
+      <li><b>Deep learning isn't automatically better.</b> On this small, low-dimensional dataset the network landed close to — slightly below — a plain logistic regression (70.0% in the <a href="../student-performance-ml/">ML project</a>). Embeddings shine when categories are many and rich; here the inputs are mostly binary.</li>
+      <li><b>Use with care.</b> A model built on demographics can reinforce bias. It is best seen as a tool to highlight where support is needed, never to judge an individual student.</li>
+    </ul>
+
+    <h2>Run it yourself</h2>
+<pre class="code">cd projects/student-performance-dl/code
+pip install tensorflow scikit-learn pandas numpy matplotlib seaborn
+python preprocess.py   # writes preprocessed_demographic_data.pkl
+python train.py        # trains, tunes threshold, saves best_model.keras</pre>
+    <p>The trained model from my run is included as <code>best_model.keras</code>.</p>
+  </article>
+
+  <div class="next">
+    <a href="../smart-fan/">← Smart Fan (ESP32)</a>
+    <a href="../student-performance-ml/">Classical ML version of this problem →</a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Mohammad Alnaimat</span>
+    <a href="https://github.com/monaimat">github.com/monaimat</a>
+  </div>
+</footer>
+</body>
+</html>

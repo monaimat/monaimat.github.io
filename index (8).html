@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Temperature-Controlled Smart Fan — Mohammad Alnaimat</title>
+  <meta name="description" content="An ESP32 fan that sets its speed from a DHT22 temperature reading and serves a live web dashboard over Wi-Fi.">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../">mohammad<span>.</span>alnaimat</a>
+    <ul>
+      <li><a href="../../#projects">Projects</a></li>
+      <li><a href="../../#about">About</a></li>
+      <li><a href="https://github.com/monaimat">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="wrap">
+  <p class="crumb"><a href="../../#projects">← All projects</a></p>
+
+  <header class="project-head">
+    <p class="eyebrow">Embedded Systems · IoT</p>
+    <h1>Temperature-Controlled Smart Fan</h1>
+    <p class="lead">An ESP32 reads the air temperature from a DHT22 sensor and sets a DC fan's speed through an H-bridge: the hotter it gets, the faster the fan spins. The same board runs a web server, so anyone on the network can watch live readings and graphs, or take manual control from a browser.</p>
+    <div class="meta">
+      <div><span>Hardware</span>ESP32 · DHT22 · H-bridge motor driver · 12 V DC fan</div>
+      <div><span>Software</span>Arduino C++ · WebServer · Chart.js</div>
+      <div><span>Code</span><a href="https://github.com/monaimat/monaimat.github.io/tree/main/projects/smart-fan/code">View on GitHub →</a></div>
+    </div>
+  </header>
+
+  <article class="prose">
+
+    <h2>System diagram</h2>
+  </article>
+  <figure class="figure">
+    <img src="../../assets/img/smart-fan-diagram.svg" alt="Wiring diagram: 12 V supply and ESP32 connected to an H-bridge driving a DC fan, DHT22 sensor on GPIO 4, and a laptop connected over Wi-Fi">
+    <figcaption>The ESP32 sits in the middle. It reads the DHT22, drives the fan through the H-bridge, and serves the dashboard to any browser on the same Wi-Fi.</figcaption>
+  </figure>
+
+  <article class="prose">
+    <h2>How it works</h2>
+    <ul class="pipeline">
+      <li>DHT22 reading</li><li class="arrow">→</li>
+      <li>ESP32 picks a speed</li><li class="arrow">→</li>
+      <li>PWM on ENA</li><li class="arrow">→</li>
+      <li>H-bridge powers fan</li><li class="arrow">→</li>
+      <li>Web dashboard</li>
+    </ul>
+    <ul>
+      <li><b>Sensing:</b> every 2 seconds the ESP32 reads temperature and humidity from the DHT22 on GPIO 4.</li>
+      <li><b>Driving the fan:</b> the ESP32's 3.3 V pins can't power a 12 V fan, so an H-bridge does the switching. GPIO 6 and 7 are fixed HIGH/LOW to set the spin direction, and an 8-bit, 5 kHz PWM signal on GPIO 5 (ENA) sets the speed.</li>
+      <li><b>Web server:</b> the ESP32 joins the Wi-Fi network and serves a dashboard on port 80. It refreshes every 3 seconds.</li>
+    </ul>
+
+    <h3>Automatic speed control</h3>
+    <table class="results">
+      <thead><tr><th>Temperature</th><th>PWM value</th><th>Fan speed</th></tr></thead>
+      <tbody>
+        <tr><td>below 25 °C</td><td class="num">0</td><td>Off</td></tr>
+        <tr><td>25 – 30 °C</td><td class="num">170</td><td>67%</td></tr>
+        <tr><td>30 – 35 °C</td><td class="num">220</td><td>86%</td></tr>
+        <tr><td>35 °C and above</td><td class="num">255</td><td>100%</td></tr>
+      </tbody>
+    </table>
+
+    <h3>The dashboard</h3>
+    <ul>
+      <li>Live temperature, humidity and fan speed (%) cards.</li>
+      <li>Line graphs of recent temperature and humidity, drawn with Chart.js.</li>
+      <li><b>AUTO / FAN ON / FAN OFF</b> buttons, plus a speed slider (0–255) for manual control. The page always shows the current mode.</li>
+    </ul>
+    <table class="results">
+      <thead><tr><th>Route</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td><code>/</code></td><td>Dashboard</td></tr>
+        <tr><td><code>/auto</code></td><td>Return to temperature-based control</td></tr>
+        <tr><td><code>/on</code> · <code>/off</code></td><td>Manual full speed / stop</td></tr>
+        <tr><td><code>/slider?value=N</code></td><td>Manual speed, 0–255</td></tr>
+      </tbody>
+    </table>
+
+    <h2>What I learned</h2>
+    <ul>
+      <li>Using PWM and an H-bridge to control a motor that needs more voltage and current than a microcontroller can supply.</li>
+      <li>Running a web server on a microcontroller, and building HTML pages on the fly from live sensor values.</li>
+      <li>Designing a control mode that lets a user override the automatic behaviour safely, then hand control back.</li>
+    </ul>
+
+    <h2>Next steps</h2>
+    <ul>
+      <li>Replace the fixed speed steps with smooth proportional control.</li>
+      <li>Update the dashboard with JavaScript requests instead of full-page refreshes.</li>
+      <li>Log readings to the cloud for long-term history.</li>
+    </ul>
+
+    <h2>Build it yourself</h2>
+<pre class="code">1. Arduino IDE + ESP32 board package (v3.x) + Adafruit "DHT sensor library"
+2. Open code/smart_fan/smart_fan.ino and set your Wi-Fi ssid / password
+3. Upload, open Serial Monitor (115200 baud)
+4. Browse to the IP address it prints</pre>
+  </article>
+
+  <div class="next">
+    <a href="../fire-detection/">← Fire Detection (GP)</a>
+    <a href="../face-attendance/">Face Recognition Attendance →</a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Mohammad Alnaimat</span>
+    <a href="https://github.com/monaimat">github.com/monaimat</a>
+  </div>
+</footer>
+</body>
+</html>

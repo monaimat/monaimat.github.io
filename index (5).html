@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI-Based Multimodal Fire Detection — Mohammad Alnaimat</title>
+  <meta name="description" content="Graduation project: a fire detector that fuses a MobileNetV3 vision model with a causal attention model over sensor data, running fully on an NVIDIA Jetson Orin.">
+  <link rel="stylesheet" href="../../assets/css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="../../">mohammad<span>.</span>alnaimat</a>
+    <ul>
+      <li><a href="../../#projects">Projects</a></li>
+      <li><a href="../../#about">About</a></li>
+      <li><a href="https://github.com/monaimat">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="wrap">
+  <p class="crumb"><a href="../../#projects">← All projects</a></p>
+
+  <header class="project-head">
+    <p class="eyebrow">Graduation Project · Edge AI</p>
+    <h1>AI-Based Multimodal Fire Detection</h1>
+    <p class="lead">Most smoke detectors react to one signal crossing one fixed threshold, so they are slow on some fires and go off when someone is cooking. This system cross-checks two independent sources, a camera and a set of air sensors, and fuses them into one decision. Everything runs locally on an NVIDIA Jetson Orin.</p>
+    <div class="meta">
+      <div><span>Team</span>Mohammad Alnaimat, Ahmad AbuMailish</div>
+      <div><span>Supervisor</span>Prof. Ala Khalifeh</div>
+      <div><span>Stack</span>PyTorch · torchvision · OpenCV · Jetson Orin · ESP32 · pyserial</div>
+      <div><span>Code</span><a href="https://github.com/monaimat/monaimat.github.io/tree/main/projects/fire-detection/code">View on GitHub →</a></div>
+    </div>
+  </header>
+
+  <article class="prose">
+    <h2>System design</h2>
+  </article>
+  <figure class="figure">
+    <img src="../../assets/img/fire-detection-diagram.svg" alt="Architecture: webcam to MobileNetV3, ESP32 sensors to a causal attention model, both fused by weighted average into an alarm decision, all on a Jetson Orin">
+    <figcaption>Two independent branches, one decision. If one source is fooled (steam, an orange lamp) or fails, the other still contributes.</figcaption>
+  </figure>
+
+  <article class="prose">
+    <h3>Vision branch</h3>
+    <ul>
+      <li><b>MobileNetV3 Small</b>, pretrained on ImageNet, with its 1,000-class head replaced by a single fire output. It was chosen because it runs in real time on the Jetson; a heavier, more accurate model that can't keep up with the video is useless for a time-critical task.</li>
+      <li>Trained with <b>transfer learning</b> in two phases: first only the new head with the backbone frozen, then optionally the whole network at a 10× smaller learning rate.</li>
+      <li>Light augmentation (flips, rotation, brightness and contrast) to fight overfitting. The no-fire set includes <b>hard negatives</b> such as sunsets, lamps and orange objects.</li>
+      <li>Dataset tools split raw folders 70/15/15, convert a YOLO detection dataset into fire / no-fire classes, and warn when negatives are missing.</li>
+      <li><b>Fixing false alarms with our own data:</b> live testing showed the model sometimes mistook a hand or palm in front of the camera for fire. We photographed our own negatives (hands, faces, warm objects, the room), added them to all three splits and retrained. Putting some in the test split lets us measure whether the false positive actually went away.</li>
+    </ul>
+
+    <h3>Sensor branch</h3>
+    <ul>
+      <li>The Jetson has no analog inputs, so an <b>ESP32</b> reads the DHT22 (temperature, humidity) and MQ-2 (smoke and gas) and streams the readings over serial.</li>
+      <li>A <b>causal transformer encoder</b> (one self-attention layer and a feed-forward layer, with sinusoidal positional encoding) looks at a rolling window of readings. A causal mask means each step only sees the present and past, never the future.</li>
+      <li>The model predicts at <b>every timestep</b>; the live decision uses the most recent one. A fire is a pattern over time (temperature and smoke rising together), which a single threshold can't see.</li>
+      <li>A custom <b>time-weighted early-detection loss</b>: binary cross-entropy plus an extra penalty on fire timesteps that is largest early in the window, so the model learns to raise the alarm sooner. A positive-class weight handles the imbalance.</li>
+      <li>Data is split <b>by recording session</b>, not by window, so no session appears in both training and testing. Normalisation statistics come from the training set only and are saved for use on the Jetson.</li>
+    </ul>
+
+    <h3>Fusion and the live loop</h3>
+    <p>On every frame, <code>main.py</code> reads the camera and the latest sensor reading, and keeps a rolling window of the last 30 readings. That window is normalised with exactly the mean and standard deviation saved during training, because the model would see the wrong scale otherwise. The two probabilities are combined with a weighted average that favours the camera (0.65 camera, 0.35 sensors). The screen shows <b>FIRE</b> only after the fused score has stayed above <b>0.7</b> for <b>5 consecutive frames</b>, so one noisy spike can't trigger an alarm.</p>
+
+    <h3>Train on a PC, deploy to the Jetson</h3>
+    <ul class="pipeline">
+      <li>Collect sensor data on the Jetson</li><li class="arrow">→</li>
+      <li>Train on PC (RTX 4070)</li><li class="arrow">→</li>
+      <li>Copy weights + normalisation stats</li><li class="arrow">→</li>
+      <li>Real-time inference on the Jetson</li>
+    </ul>
+    <p>Recall is the main metric throughout: missing a real fire costs far more than a false alarm.</p>
+
+    <h2>Results: sensor branch</h2>
+  </article>
+  <figure class="figure">
+    <img src="../../assets/img/fire-sensor-comparison.png" alt="Bar chart comparing attention model, LSTM and threshold baseline on accuracy, precision, recall and F1">
+    <figcaption>Test-set results of the sensor models against a simple threshold rule.</figcaption>
+  </figure>
+  <article class="prose">
+    <table class="results">
+      <thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
+      <tbody>
+        <tr><td>Causal attention</td><td class="num">0.67</td><td class="num">0.80</td><td class="num">0.72</td><td class="num">0.76</td></tr>
+        <tr><td>LSTM</td><td class="num">0.64</td><td class="num">0.77</td><td class="num">0.72</td><td class="num">0.74</td></tr>
+        <tr><td>Threshold baseline</td><td class="num">0.77</td><td class="num">0.80</td><td class="num">0.90</td><td class="num">0.85</td></tr>
+      </tbody>
+    </table>
+    <p>The attention model beat the LSTM on accuracy, precision and F1, with equal recall. A simple threshold rule still scored higher overall. With only 13 recording sessions (3 used for testing), there isn't enough data for the learned models to pull ahead of a hand-tuned rule. More sessions, especially slow-developing fires and confusing non-fire events like steam, are the clearest next step. I kept the baseline in the comparison on purpose: without it, the model results would look better than they are.</p>
+  </article>
+  <figure class="figure narrow">
+    <img src="../../assets/img/fire-attention-heatmap.png" alt="Attention weight heatmap: lower-triangular, each timestep attends only to past timesteps">
+    <figcaption>Attention weights on a fire window. The black upper triangle is the causal mask at work: no timestep can look at the future. Early steps focus on the first readings, while later steps spread their attention across the whole history.</figcaption>
+  </figure>
+  <article class="prose">
+
+    <h2>Scope and limitations</h2>
+    <ul>
+      <li>A proof of concept, tested at lab scale on small, controlled fires.</li>
+      <li>Modest training data by deep-learning standards, and one fixed camera angle.</li>
+      <li>Not certified as a life-safety device. It shows what multimodal fusion can do on embedded hardware; it doesn't replace a code-compliant smoke detector.</li>
+    </ul>
+
+    <h2>Run it yourself</h2>
+<pre class="code">cd projects/fire-detection/code
+pip install torch torchvision opencv-python pandas numpy pyserial
+
+# vision: build the dataset (+ your own negatives), then train
+python tools/prepare_dataset.py --fire /raw/fire --nofire /raw/non_fire --out dataset
+python tools/add_negatives.py --src /path/to/my_negatives --data dataset
+python -m training.train_visual --data dataset --finetune
+
+# sensors: CSV with columns session, label, temperature, humidity, mq2
+python -m training.train_sensor --csv sensor_data.csv
+
+# live detection on the Jetson (ESC to quit)
+python main.py</pre>
+    <p>Trained weights and the sensor normalisation statistics are included: <code>visual_weights.pt</code>, <code>sensor_weights.pt</code> and <code>sensor_norm.json</code>.</p>
+  </article>
+
+  <div class="next">
+    <a href="../student-performance-ml/">← Student Performance (ML)</a>
+    <a href="../smart-fan/">Smart Fan (ESP32) →</a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Mohammad Alnaimat</span>
+    <a href="https://github.com/monaimat">github.com/monaimat</a>
+  </div>
+</footer>
+</body>
+</html>
